@@ -92,8 +92,9 @@ type ProjectRepositoryInterface interface {
 type ProjectRepository struct{}
 
 // MarkerFiles are the files [ProjectRepository.Marker] reads, in order:
-// the Woodpecker marker, a warp.yaml, then metadata.json's "platform".
-var MarkerFiles = []string{".woodpecker.yaml", ".woodpecker.yml", "warp.yaml", "metadata.json"}
+// the Woodpecker marker, a warp.yaml, then the "platform" of we.metadata.json
+// (or of the older metadata.json).
+var MarkerFiles = []string{".woodpecker.yaml", ".woodpecker.yml", "warp.yaml", "we.metadata.json", "metadata.json"}
 
 // markerLine matches a "platform:" or "app:" line of a YAML marker.
 var markerLine = regexp.MustCompile(`^(platform|app):\s*["']?([A-Za-z0-9_-]+)["']?\s*(#.*)?$`)

@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- A project's software descriptor is `we.metadata.json` (WarpEngine 9.8); the older `metadata.json` is still read when a project has not renamed it.
+
 ## 1.0.0
 
 For WarpEngine 6.0 and its Admin API v2 (`/api/admin/v2`). It no longer talks to an engine before 6.0.

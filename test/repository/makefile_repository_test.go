@@ -48,7 +48,7 @@ func TestProjectRepository_Marker_ReadsTheWoodpeckerMarker(t *testing.T) {
 
 func TestProjectRepository_Marker_EmptyWithoutMarker(t *testing.T) {
 	directory := t.TempDir()
-	assert.NoError(t, os.WriteFile(filepath.Join(directory, "metadata.json"), []byte(`{"name":"pong"}`), 0o600))
+	assert.NoError(t, os.WriteFile(filepath.Join(directory, "we.metadata.json"), []byte(`{"name":"pong"}`), 0o600))
 
 	marker, err := domain.ProjectRepository{}.Marker(directory)
 
