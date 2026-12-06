@@ -20,6 +20,8 @@ type AuthRepositoryInterface interface {
 	// Discover reads /.well-known/warp-engine. An engine that does not
 	// answer there (older than 5.2) returns a zero ServerModel and no error.
 	Discover() (*ServerModel, error)
+	// Service reads the catalog descriptor, GET /api/service.
+	Service() (*ServiceModel, error)
 	// StartDeviceGrant starts a device sign-in for client_name with scopes.
 	StartDeviceGrant(client_name string, scopes []string) (*DeviceGrantModel, error)
 	// PollDeviceGrant asks how the device sign-in device_code stands.
@@ -53,6 +55,15 @@ func (r AuthRepository) Discover() (*ServerModel, error) {
 		return nil, err
 	}
 	return &server, nil
+}
+
+// Service gets /api/service, the catalog descriptor.
+func (r AuthRepository) Service() (*ServiceModel, error) {
+	service := ServiceModel{}
+	if err := r.Client.Do(http.MethodGet, "/api/service", nil, nil, &service); err != nil {
+		return nil, err
+	}
+	return &service, nil
 }
 
 // StartDeviceGrant posts /api/auth/device.

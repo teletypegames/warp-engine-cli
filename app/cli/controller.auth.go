@@ -168,10 +168,11 @@ func (c AuthController) Whoami(cmd *cobra.Command, args []string) error {
 }
 
 // Server prints what the connected engine says at /.well-known/warp-engine:
-// name, version, profile, sign-in methods, Admin API path.
+// name, version, profile, sign-in methods, Admin API path; and the public
+// feeds of its catalog descriptor (/api/service).
 func (c AuthController) Server(cmd *cobra.Command, args []string) error {
 	server_url := c.Session.Profile.URL
-	server, err := c.AuthService.Discover(server_url)
+	server, err := c.AuthService.Describe(server_url)
 	if err != nil {
 		return err
 	}

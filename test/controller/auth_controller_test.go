@@ -111,3 +111,18 @@ func TestAuthController_Connect_FlagsWinOverEnvironment(t *testing.T) {
 	assert.Equal(t, "https://flag.example.org", got.Server)
 	assert.Equal(t, "env-token", got.Token)
 }
+
+func TestAuthController_Server_PrintsTheFeeds(t *testing.T) {
+	one := 1
+	auth := &mocksvc.MockAuthService{DescribeFunc: func(server_url string) (*domain.ServerModel, error) {
+		return &domain.ServerModel{API: 9, Feeds: []domain.ServiceFeedModel{
+			{Key: "forks", Type: "forks", Capabilities: []string{"dynamic", "pushing", "receiving"}, Version: &one},
+		}}, nil
+	}}
+	router := cli.Router{AuthController: cli.AuthController{AuthService: auth, Session: &cli.Session{Profile: &domain.ProfileModel{URL: "https://games.example.org"}}}}
+
+	stdout, _, err := execute(router, "server")
+
+	assert.NoError(t, err)
+	assert.Contains(t, stdout, "forks  forks  dynamic, pushing, receiving  v1  -")
+}

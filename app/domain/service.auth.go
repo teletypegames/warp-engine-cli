@@ -30,6 +30,10 @@ type AuthServiceInterface interface {
 	// Discover points the client at server_url, without a token, and reads
 	// what the engine says about itself.
 	Discover(server_url string) (*ServerModel, error)
+	// Describe is Discover plus the public feeds of the catalog descriptor
+	// (GET /api/service). An engine that does not answer there leaves the
+	// feeds nil; it is not an error.
+	Describe(server_url string) (*ServerModel, error)
 	// StartDeviceLogin starts a device sign-in at server_url.
 	StartDeviceLogin(server_url string, client_name string, scopes []string) (*DeviceGrantModel, error)
 	// WaitForApproval polls grant until it is approved, denied or expired,
@@ -121,6 +125,19 @@ func (s AuthService) Connect(selection Selection) (*ProfileModel, error) {
 func (s AuthService) Discover(server_url string) (*ServerModel, error) {
 	s.AuthRepository.Use(server_url, "")
 	return s.AuthRepository.Discover()
+}
+
+// Describe asks server_url about itself and about its public feeds without
+// signing in; the feeds stay nil when the catalog descriptor cannot be read.
+func (s AuthService) Describe(server_url string) (*ServerModel, error) {
+	server, err := s.Discover(server_url)
+	if err != nil {
+		return nil, err
+	}
+	if service, service_err := s.AuthRepository.Service(); service_err == nil {
+		server.Feeds = service.Feeds
+	}
+	return server, nil
 }
 
 // StartDeviceLogin points the client at server_url without a token and

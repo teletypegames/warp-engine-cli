@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"errors"
 	"testing"
 	"time"
 
@@ -185,4 +186,32 @@ func TestProfileName_FromURL(t *testing.T) {
 	assert.Equal(t, "local", domain.ProfileName("http://localhost:7470"))
 	assert.Equal(t, "games.example.org", domain.ProfileName("https://games.example.org"))
 	assert.Equal(t, "games.example.org:8443", domain.ProfileName("https://games.example.org:8443/"))
+}
+
+func TestAuthService_Describe_AddsTheFeeds(t *testing.T) {
+	two := 2
+	feeds := []domain.ServiceFeedModel{{Key: "c64", Type: "directory", Capabilities: []string{"static"}, Version: &two, Platforms: []string{"c64"}}}
+	repo := &mockrepo.MockAuthRepository{
+		DiscoverFunc: func() (*domain.ServerModel, error) { return &domain.ServerModel{API: 9}, nil },
+		ServiceFunc:  func() (*domain.ServiceModel, error) { return &domain.ServiceModel{API: 9, Feeds: feeds}, nil },
+	}
+	service := domain.AuthService{AuthRepository: repo}
+
+	server, err := service.Describe("https://games.example.org")
+
+	assert.NoError(t, err)
+	assert.Equal(t, feeds, server.Feeds)
+	assert.Equal(t, [2]string{"https://games.example.org", ""}, repo.Used[0])
+}
+
+func TestAuthService_Describe_WithoutDescriptorHasNoFeeds(t *testing.T) {
+	repo := &mockrepo.MockAuthRepository{
+		ServiceFunc: func() (*domain.ServiceModel, error) { return nil, errors.New("404") },
+	}
+	service := domain.AuthService{AuthRepository: repo}
+
+	server, err := service.Describe("https://games.example.org")
+
+	assert.NoError(t, err)
+	assert.Nil(t, server.Feeds)
 }

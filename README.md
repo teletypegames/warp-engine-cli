@@ -11,7 +11,9 @@ It also releases what the CI cannot build — `warp-engine release upload` and
 `release publish` send the macOS packages of a game with an application token
 (`WARP_SERVER`, `WARP_TOKEN`), which the `mac-release` target of the WarpEngine
 templates runs — and checks a project's Makefile against the templates' shared
-contract (`warp-engine check makefile`).
+contract (`warp-engine check makefile`). `warp-engine server` shows what an
+engine says about itself and its public feeds, from the catalog descriptor of
+WECP api 8 or 9.
 
 ## Install
 

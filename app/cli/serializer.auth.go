@@ -2,6 +2,7 @@ package cli
 
 import (
 	"strconv"
+	"strings"
 
 	"git.teletypegames.org/engines/warp-engine-cli/app/domain"
 )
@@ -48,5 +49,25 @@ func (s ServerSerializer) ModelToRecord(server domain.ServerModel, server_url st
 		{Name: "Sign-in", Value: List(server.SignIn)},
 		{Name: "Admin API", Value: Text(&server.AdminAPI)},
 		{Name: "Admin UI", Value: YesNo(server.Admin)},
+		{Name: "Feeds", Value: FeedLines(server.Feeds)},
 	}
+}
+
+// FeedLines renders the public feeds of a catalog descriptor one per line:
+// "key  type  capabilities  vN  platforms", with "-" for an empty
+// part (below api 9 there are no capabilities and no version); "-" when
+// there are none.
+func FeedLines(feeds []domain.ServiceFeedModel) string {
+	if len(feeds) == 0 {
+		return "-"
+	}
+	lines := make([]string, 0, len(feeds))
+	for _, feed := range feeds {
+		version := "-"
+		if feed.Version != nil {
+			version = "v" + strconv.Itoa(*feed.Version)
+		}
+		lines = append(lines, strings.Join([]string{feed.Key, feed.Type, List(feed.Capabilities), version, List(feed.Platforms)}, "  "))
+	}
+	return strings.Join(lines, "\n")
 }

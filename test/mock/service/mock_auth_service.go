@@ -10,6 +10,8 @@ type MockAuthService struct {
 	ConnectFunc func(selection domain.Selection) (*domain.ProfileModel, error)
 	// DiscoverFunc replaces Discover.
 	DiscoverFunc func(server_url string) (*domain.ServerModel, error)
+	// DescribeFunc replaces Describe.
+	DescribeFunc func(server_url string) (*domain.ServerModel, error)
 	// StartDeviceLoginFunc replaces StartDeviceLogin.
 	StartDeviceLoginFunc func(server_url string, client_name string, scopes []string) (*domain.DeviceGrantModel, error)
 	// WaitForApprovalFunc replaces WaitForApproval.
@@ -36,6 +38,14 @@ func (m *MockAuthService) Connect(selection domain.Selection) (*domain.ProfileMo
 func (m *MockAuthService) Discover(server_url string) (*domain.ServerModel, error) {
 	if m.DiscoverFunc != nil {
 		return m.DiscoverFunc(server_url)
+	}
+	return &domain.ServerModel{}, nil
+}
+
+// Describe calls DescribeFunc, or returns an empty server.
+func (m *MockAuthService) Describe(server_url string) (*domain.ServerModel, error) {
+	if m.DescribeFunc != nil {
+		return m.DescribeFunc(server_url)
 	}
 	return &domain.ServerModel{}, nil
 }

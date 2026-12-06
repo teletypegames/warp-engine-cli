@@ -65,8 +65,13 @@
 //
 // "whoami" shows who the server takes the token for — label, owner, scopes,
 // expiry and the resources it may use —, "server" what the engine says about
-// itself (name, version, sign-in methods). "logout" revokes the token on the
-// server and forgets the profile; --keep-token only forgets it.
+// itself (name, version, catalog API, sign-in methods) and the public feeds of
+// its catalog descriptor (/api/service), one line each: key, type,
+// capabilities (static, dynamic, pushing, receiving), the feed's own contract
+// version and platforms. An engine on catalog API 8 gives no capabilities and
+// no version, which print as "-"; -o json has the feeds as "feeds".
+// "logout" revokes the token on the server and forgets the profile;
+// --keep-token only forgets it.
 //
 // # Profiles
 //

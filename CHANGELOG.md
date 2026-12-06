@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+Reads the catalog descriptor of WECP api 9 as well as api 8, so it works with an engine before and after the api 9 bump.
+
+- `server` also lists the public feeds of `GET /api/service`: key, type, capabilities (`static`, `dynamic`, `pushing`, `receiving`), the feed's contract version and platforms, one line each, and `feeds` in `-o json`. Below api 9 the capabilities are empty and the version absent. Feed types the CLI does not know (`forks`, `activity_pub` …) are listed like the others.
+
 ## 1.0.1
 
 - A project's software descriptor is `we.metadata.json` (WarpEngine 9.8); the older `metadata.json` is still read when a project has not renamed it.

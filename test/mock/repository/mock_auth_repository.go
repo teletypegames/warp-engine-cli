@@ -9,6 +9,8 @@ type MockAuthRepository struct {
 	Used [][2]string
 	// DiscoverFunc replaces Discover.
 	DiscoverFunc func() (*domain.ServerModel, error)
+	// ServiceFunc replaces Service.
+	ServiceFunc func() (*domain.ServiceModel, error)
 	// StartDeviceGrantFunc replaces StartDeviceGrant.
 	StartDeviceGrantFunc func(client_name string, scopes []string) (*domain.DeviceGrantModel, error)
 	// PollDeviceGrantFunc replaces PollDeviceGrant.
@@ -30,6 +32,14 @@ func (m *MockAuthRepository) Discover() (*domain.ServerModel, error) {
 		return m.DiscoverFunc()
 	}
 	return &domain.ServerModel{}, nil
+}
+
+// Service calls ServiceFunc, or returns an empty descriptor.
+func (m *MockAuthRepository) Service() (*domain.ServiceModel, error) {
+	if m.ServiceFunc != nil {
+		return m.ServiceFunc()
+	}
+	return &domain.ServiceModel{}, nil
 }
 
 // StartDeviceGrant calls StartDeviceGrantFunc, or returns an empty grant.
