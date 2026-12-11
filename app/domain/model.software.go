@@ -25,6 +25,10 @@ type SoftwareModel struct {
 	Category *string `json:"category"`
 	// Highlighted marks a software the stores show first, or nil.
 	Highlighted *bool `json:"highlighted"`
+	// Tags are its named tags, tag key to value key ("origin":
+	// "adaptation"), only the tags that have a value; the keys are the
+	// engine's declared tags (WarpEngine 11.6). Empty on an older engine.
+	Tags map[string]string `json:"tags,omitempty"`
 	// DirectoryName is the file name in a directory feed (A-Z, 0-9, -), or nil to use Name.
 	DirectoryName *string `json:"directoryName"`
 	// OwnerType is the kind of account that owns it, or nil.

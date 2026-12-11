@@ -11,9 +11,11 @@ func (r Router) software(root *cobra.Command) {
 	software := group(root, "catalog", "software", "The softwares of the catalog: games, demos, tools", "softwares", "sw")
 	add(software, "", Route{
 		Use: "list", Aliases: []string{"ls"}, Short: "List the softwares", Args: ExactArgs(0),
-		Example: "  warp-engine software list --platform c64\n  warp-engine software list --query ra --all -o json",
+		Example: "  warp-engine software list --platform c64\n  warp-engine software list --query ra --all -o json\n" +
+			"  warp-engine software list --tag origin=original --tag origin=adaptation --tag content=none",
 		Flags: func(flags *pflag.FlagSet) {
 			DeclareFilters(flags, serializer.Filters())
+			serializer.DeclareTagFilter(flags)
 			DeclareListFlags(flags, SoftwareSorts)
 		},
 		Run: r.SoftwareController.Index,
@@ -28,15 +30,22 @@ func (r Router) software(root *cobra.Command) {
 	})
 	add(software, "", Route{
 		Use: "create", Short: "Create a software", Args: ExactArgs(0),
-		Example: "  warp-engine software create --name pong --title Pong --platform love",
-		Flags:   func(flags *pflag.FlagSet) { DeclareFields(flags, serializer.Fields()) },
-		Run:     r.SoftwareController.Create,
+		Example: "  warp-engine software create --name pong --title Pong --platform love --tag origin=original",
+		Flags: func(flags *pflag.FlagSet) {
+			DeclareFields(flags, serializer.Fields())
+			serializer.DeclareTagField(flags)
+		},
+		Run: r.SoftwareController.Create,
 	})
 	add(software, "", Route{
 		Use: "update SOFTWARE", Short: "Change the fields given as flags", Args: ExactArgs(1, "SOFTWARE"),
-		Example: "  warp-engine software update pong --status released --highlighted\n  warp-engine software update pong --author \"\"   # clears the author",
-		Flags:   func(flags *pflag.FlagSet) { DeclareFields(flags, serializer.Fields()) },
-		Run:     r.SoftwareController.Update,
+		Example: "  warp-engine software update pong --status released --highlighted\n  warp-engine software update pong --author \"\"   # clears the author\n" +
+			"  warp-engine software update pong --tag origin=adaptation --tag content=   # sets origin, removes content",
+		Flags: func(flags *pflag.FlagSet) {
+			DeclareFields(flags, serializer.Fields())
+			serializer.DeclareTagField(flags)
+		},
+		Run: r.SoftwareController.Update,
 	})
 	add(software, "", Route{
 		Use: "delete SOFTWARE", Aliases: []string{"rm"}, Short: "Delete a software", Args: ExactArgs(1, "SOFTWARE"),

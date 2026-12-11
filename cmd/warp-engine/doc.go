@@ -145,6 +145,21 @@
 //	warp-engine software update pong --category arcade --directory-name PONG
 //	warp-engine software delete pong --yes
 //
+// Named tags (WarpEngine 11.6) are the engine's own labels with a fixed set
+// of values each, such as origin (original, adaptation) or content; the
+// engine declares them. A software has at most one value per tag; the list
+// and show print them as KEY=VALUE in the Tags column and field. --tag
+// KEY=VALUE repeats. On list it filters: values of one key match any of them
+// (repeat the flag or separate the values with commas), several keys must all
+// match, and KEY= or KEY=none matches a software without a value for that tag.
+// On create and update it sets the tag, and KEY= removes it; tags not named
+// are kept, and a value the engine does not declare is refused (exit 5).
+//
+//	warp-engine software list --tag origin=original --tag origin=adaptation --tag content=none
+//	warp-engine software list --tag origin=original,adaptation
+//	warp-engine software update pong --tag origin=adaptation --tag content=ai_assisted
+//	warp-engine software update pong --tag content=
+//
 // --forks-allowed lets the developer tools offer to fork a software (it needs
 // a public source, see Sources); a fork names its parent with --fork-of-engine,
 // --fork-of-name, --fork-of-version and --fork-of-repo:

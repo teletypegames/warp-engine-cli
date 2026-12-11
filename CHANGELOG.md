@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+Named tags of WarpEngine 11.6: the engine's own labels with a fixed set of values each (origin, content …).
+
+- `software list --tag KEY=VALUE` filters on them, repeatable: values of one key (repeated or comma-separated) match any, several keys must all match, `KEY=` or `KEY=none` matches a software without a value. It is sent as the Admin API's `tag=origin:original,content:none`.
+- `software create|update --tag KEY=VALUE` sets a tag, `--tag KEY=` removes it (`tags` in the body, merged over a `tags` object of `--data`); tags not named are kept.
+- The software table has a Tags column and `software show` a Tags field (`content=ai_assisted origin=adaptation`); `-o json` carries `tags`. An engine before 11.6 shows `-`.
+
 ## 1.1.0
 
 Reads the catalog descriptor of WECP api 9 as well as api 8, so it works with an engine before and after the api 9 bump.

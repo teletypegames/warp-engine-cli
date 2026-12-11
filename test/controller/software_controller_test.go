@@ -85,6 +85,50 @@ func TestSoftwareController_Update_SendsOnlyGivenFieldsAndNullForEmpty(t *testin
 	assert.Equal(t, domain.Attributes{"title": "Pong II", "author": nil, "highlighted": true}, got)
 }
 
+func TestSoftwareController_Index_PassesTheTagFilter(t *testing.T) {
+	var got_filter domain.Filter
+	svc := &mocksvc.MockSoftwareService{
+		AllFunc: func(filter domain.Filter, query domain.ListQuery) (*domain.PageModel[domain.SoftwareModel], error) {
+			got_filter = filter
+			return &domain.PageModel[domain.SoftwareModel]{
+				Items: []domain.SoftwareModel{{ID: 7, Name: "pong", Tags: map[string]string{"origin": "adaptation"}}},
+			}, nil
+		},
+	}
+
+	stdout, _, err := execute(cli.Router{SoftwareController: cli.SoftwareController{SoftwareService: svc}},
+		"software", "list", "--tag", "origin=adaptation", "--tag", "content=none")
+
+	assert.NoError(t, err)
+	assert.Equal(t, domain.Filter{"tag": "origin:adaptation,content:none"}, got_filter)
+	assert.Contains(t, stdout, "origin=adaptation")
+}
+
+func TestSoftwareController_Index_BadTagIsAUsageError(t *testing.T) {
+	svc := &mocksvc.MockSoftwareService{}
+
+	_, _, err := execute(cli.Router{SoftwareController: cli.SoftwareController{SoftwareService: svc}}, "software", "list", "--tag", "origin")
+
+	assert.Equal(t, cli.ExitUsage, cli.ExitCode(err))
+}
+
+func TestSoftwareController_Update_SendsTags(t *testing.T) {
+	var got domain.Attributes
+	svc := &mocksvc.MockSoftwareService{
+		UpdateFunc: func(reference string, attributes domain.Attributes) (*domain.SoftwareModel, error) {
+			got = attributes
+			return &domain.SoftwareModel{ID: 7, Tags: map[string]string{"origin": "adaptation"}}, nil
+		},
+	}
+
+	stdout, _, err := execute(cli.Router{SoftwareController: cli.SoftwareController{SoftwareService: svc}},
+		"software", "update", "7", "--tag", "origin=adaptation", "--tag", "content=")
+
+	assert.NoError(t, err)
+	assert.Equal(t, domain.Attributes{"tags": map[string]any{"origin": "adaptation", "content": nil}}, got)
+	assert.Contains(t, stdout, "origin=adaptation")
+}
+
 func TestSoftwareController_Create_UnknownPlatformIsAUsageError(t *testing.T) {
 	var got domain.Attributes
 	svc := &mocksvc.MockSoftwareService{CreateFunc: func(attributes domain.Attributes) (*domain.SoftwareModel, error) {

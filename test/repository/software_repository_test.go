@@ -33,6 +33,20 @@ func TestSoftwareRepository_All_FollowsPagesWithAll(t *testing.T) {
 	assert.Equal(t, 2, page.Total)
 }
 
+func TestSoftwareRepository_All_SendsTagFilterAndReadsTags(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "origin:adaptation,content:none", r.URL.Query().Get("tag"))
+		io.WriteString(w, `{"data":[{"id":1,"name":"a","tags":{"origin":"adaptation"}}],"meta":{"page":1,"perPage":25,"total":1,"totalPages":1,"nextPage":null}}`)
+	}))
+	defer server.Close()
+	repo := domain.SoftwareRepository{Client: api.New(server.URL, "", "test")}
+
+	page, err := repo.All(domain.Filter{"tag": "origin:adaptation,content:none"}, domain.ListQuery{})
+
+	assert.NoError(t, err)
+	assert.Equal(t, map[string]string{"origin": "adaptation"}, page.Items[0].Tags)
+}
+
 func TestSoftwareRepository_Update_SendsPatchWithAttributes(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, http.MethodPatch, r.Method)

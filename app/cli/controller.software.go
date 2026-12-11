@@ -30,10 +30,14 @@ type SoftwareController struct {
 }
 
 // Index prints the softwares matching the filter flags (--name, --platform,
-// --query …), one page or, with --all, every page.
+// --query, --tag …), one page or, with --all, every page.
 func (c SoftwareController) Index(cmd *cobra.Command, args []string) error {
 	serializer := SoftwareSerializer{}
-	page, err := c.SoftwareService.All(serializer.FlagsToFilter(cmd.Flags()), FlagsToListQuery(cmd.Flags()))
+	filter, err := serializer.FlagsToFilter(cmd.Flags())
+	if err != nil {
+		return err
+	}
+	page, err := c.SoftwareService.All(filter, FlagsToListQuery(cmd.Flags()))
 	if err != nil {
 		return err
 	}

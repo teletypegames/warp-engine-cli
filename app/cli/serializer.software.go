@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"fmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -102,24 +103,140 @@ func (s SoftwareSerializer) ScaffoldToAttributes(flags *pflag.FlagSet) (domain.A
 	return attributes, nil
 }
 
-// FlagsToFilter reads the filter flags of "software list".
-func (s SoftwareSerializer) FlagsToFilter(flags *pflag.FlagSet) domain.Filter {
-	return FlagsToFilter(flags, s.Filters())
+// TagFlag is the repeatable flag of the named tags, KEY=VALUE: a filter of
+// "software list" and a field of "software create" and "software update".
+const TagFlag = "tag"
+
+// tagFilterKey is the query parameter of the named tag filter.
+const tagFilterKey = "tag"
+
+// tagNone is the value of the tag filter that matches a software without a
+// value for that tag.
+const tagNone = "none"
+
+// DeclareTagFilter adds the --tag filter of "software list".
+func (s SoftwareSerializer) DeclareTagFilter(flags *pflag.FlagSet) {
+	flags.StringArray(TagFlag, nil, "named tag is, KEY=VALUE, repeatable; values of one key (repeated or comma-separated) match any, several keys must all match; KEY= or KEY=none: no value")
 }
 
-// RequestToAttributes reads the field flags of create and update.
+// DeclareTagField adds the --tag field of "software create" and "software
+// update".
+func (s SoftwareSerializer) DeclareTagField(flags *pflag.FlagSet) {
+	flags.StringArray(TagFlag, nil, "set a named tag, KEY=VALUE, repeatable; KEY= removes it")
+}
+
+// FlagsToFilter reads the filter flags of "software list". The --tag
+// values become the tag parameter, key:value pairs joined by commas
+// (origin:original,origin:adaptation,content:none). A --tag without
+// KEY=VALUE is a [*UsageError].
+func (s SoftwareSerializer) FlagsToFilter(flags *pflag.FlagSet) (domain.Filter, error) {
+	filter := FlagsToFilter(flags, s.Filters())
+	pairs, err := tagPairs(flags)
+	if err != nil {
+		return nil, err
+	}
+	conditions := []string{}
+	for _, pair := range pairs {
+		for _, value := range strings.Split(pair[1], ",") {
+			value = strings.TrimSpace(value)
+			if value == "" {
+				value = tagNone
+			}
+			conditions = append(conditions, pair[0]+":"+value)
+		}
+	}
+	if len(conditions) > 0 {
+		filter[tagFilterKey] = strings.Join(conditions, ",")
+	}
+	return filter, nil
+}
+
+// RequestToAttributes reads the field flags of create and update. The --tag
+// values go into the tags object, merged over a tags object given in
+// --data; KEY= sends null, which removes the tag. A --tag without
+// KEY=VALUE, with a comma in its value or naming a key twice is a
+// [*UsageError].
 func (s SoftwareSerializer) RequestToAttributes(flags *pflag.FlagSet) (domain.Attributes, error) {
-	return FieldsToAttributes(flags, s.Fields())
+	attributes, err := FieldsToAttributes(flags, s.Fields())
+	if err != nil {
+		return nil, err
+	}
+	pairs, err := tagPairs(flags)
+	if err != nil || len(pairs) == 0 {
+		return attributes, err
+	}
+	tags := map[string]any{}
+	if given, ok := attributes["tags"].(map[string]any); ok {
+		tags = given
+	}
+	seen := map[string]bool{}
+	for _, pair := range pairs {
+		key, value := pair[0], pair[1]
+		if seen[key] {
+			return nil, &UsageError{Err: fmt.Errorf("--%s names %s twice: a software has one value per tag", TagFlag, key)}
+		}
+		seen[key] = true
+		if strings.Contains(value, ",") {
+			return nil, &UsageError{Err: fmt.Errorf("--%s %s=%s: a software has one value per tag", TagFlag, key, value)}
+		}
+		if value == "" {
+			tags[key] = nil
+		} else {
+			tags[key] = value
+		}
+	}
+	attributes["tags"] = tags
+	return attributes, nil
+}
+
+// tagPairs reads the --tag flags as key and value pairs, in the order given.
+// The flag is optional: a flag set without it gives none.
+func tagPairs(flags *pflag.FlagSet) ([][2]string, error) {
+	if flags.Lookup(TagFlag) == nil || !flags.Changed(TagFlag) {
+		return nil, nil
+	}
+	texts, err := flags.GetStringArray(TagFlag)
+	if err != nil {
+		return nil, err
+	}
+	pairs := make([][2]string, 0, len(texts))
+	for _, text := range texts {
+		key, value, ok := strings.Cut(text, "=")
+		key = strings.TrimSpace(key)
+		if !ok || key == "" {
+			return nil, &UsageError{Err: fmt.Errorf("--%s takes KEY=VALUE, not %q", TagFlag, text)}
+		}
+		pairs = append(pairs, [2]string{key, strings.TrimSpace(value)})
+	}
+	return pairs, nil
+}
+
+// TagsText renders named tags as KEY=VALUE words sorted by key
+// ("content=ai_assisted origin=adaptation"), or "-" when there are none.
+func TagsText(tags map[string]string) string {
+	if len(tags) == 0 {
+		return "-"
+	}
+	keys := make([]string, 0, len(tags))
+	for key := range tags {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	words := make([]string, 0, len(keys))
+	for _, key := range keys {
+		words = append(words, key+"="+tags[key])
+	}
+	return strings.Join(words, " ")
 }
 
 // ModelToTable renders softwares as a table: ID, name, title, platform,
-// status, category, highlighted.
+// status, category, tags ([TagsText]), highlighted.
 func (s SoftwareSerializer) ModelToTable(softwares []domain.SoftwareModel) Table {
-	table := Table{Headers: []string{"ID", "Name", "Title", "Platform", "Status", "Category", "Highlighted"}}
+	table := Table{Headers: []string{"ID", "Name", "Title", "Platform", "Status", "Category", "Tags", "Highlighted"}}
 	for _, software := range softwares {
 		table.Rows = append(table.Rows, []string{
 			strconv.Itoa(software.ID), software.Name, Truncate(software.Title, 40), software.Platform,
-			Text(software.Status), Text(software.Category), Flag(software.Highlighted),
+			Text(software.Status), Text(software.Category), TagsText(software.Tags), Flag(software.Highlighted),
 		})
 	}
 	return table
@@ -136,6 +253,7 @@ func (s SoftwareSerializer) ModelToRecord(software domain.SoftwareModel) Record 
 		{Name: "Author", Value: Text(software.Author)},
 		{Name: "Status", Value: Text(software.Status)},
 		{Name: "Category", Value: Text(software.Category)},
+		{Name: "Tags", Value: TagsText(software.Tags)},
 		{Name: "Highlighted", Value: Flag(software.Highlighted)},
 		{Name: "Directory name", Value: Text(software.DirectoryName)},
 		{Name: "Forks allowed", Value: YesNo(software.ForksAllowed)},
